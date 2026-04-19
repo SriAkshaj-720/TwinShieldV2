@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TwinShield — CTI Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:     #060810; --bg2: #0d1117; --bg3: #111827;
+  --border: #1e2d40; --green: #00f5a0; --green-dim: #00a86b;
+  --amber:  #f5a623; --red: #ff3d5a;  --blue: #3d9eff;
+  --text:   #c9d1d9; --muted: #4a5568; --white: #f0f6fc;
+  --mono:   'Share Tech Mono', monospace;
+  --head:   'Orbitron', sans-serif;
+  --body:   'Rajdhani', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,245,160,.015) 2px,rgba(0,245,160,.015) 4px);pointer-events:none;z-index:9999}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,245,160,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,160,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* ─── Login Page ─────────────────────────────────────────── */
+#login-page{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.login-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:48px 40px;width:420px;max-width:95vw;position:relative;z-index:1}
+.login-card::before{content:'';position:absolute;inset:-1px;border-radius:17px;background:linear-gradient(135deg,rgba(0,245,160,.15),transparent 60%);pointer-events:none}
+.login-logo{text-align:center;margin-bottom:36px}
+.login-logo .icon{width:60px;height:60px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px;box-shadow:0 0 30px rgba(0,245,160,.3);animation:pulse-glow 3s ease-in-out infinite}
+.login-logo h1{font-family:var(--head);font-size:22px;color:var(--white);letter-spacing:4px}
+.login-logo p{font-family:var(--mono);font-size:10px;color:var(--green-dim);letter-spacing:2px;margin-top:4px}
+.login-form{display:flex;flex-direction:column;gap:16px}
+.login-label{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;display:block}
+.login-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--white);font-family:var(--mono);font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.login-input:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,245,160,.1)}
+.login-hint{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;padding:12px;background:rgba(0,245,160,.05);border:1px solid rgba(0,245,160,.1);border-radius:8px}
+.login-hint span{color:var(--green)}
+.btn-login{background:linear-gradient(135deg,var(--green),#00c77a);border:none;border-radius:10px;padding:14px;color:#060810;font-family:var(--head);font-size:14px;font-weight:900;letter-spacing:2px;cursor:pointer;transition:transform .15s,box-shadow .15s;width:100%;text-transform:uppercase}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 4px 24px rgba(0,245,160,.3)}
+.btn-login:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.login-error{display:none;font-family:var(--mono);font-size:11px;color:var(--red);text-align:center;padding:10px;background:rgba(255,61,90,.1);border:1px solid rgba(255,61,90,.2);border-radius:8px}
+.login-error.show{display:block}
+
+/* ─── Main App (hidden until login) ──────────────────────── */
+#app{display:none;position:relative;z-index:1}
+.shell{max-width:1400px;margin:0 auto;padding:0 24px 60px}
+
+/* ─── Top Bar ────────────────────────────────────────────── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--border);margin-bottom:24px}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;animation:pulse-glow 3s ease-in-out infinite}
+@keyframes pulse-glow{0%,100%{box-shadow:0 0 20px rgba(0,245,160,.3)}50%{box-shadow:0 0 40px rgba(0,245,160,.6)}}
+.logo-text h1{font-family:var(--head);font-size:18px;font-weight:900;color:var(--white);letter-spacing:3px;line-height:1}
+.logo-text p{font-family:var(--mono);font-size:9px;color:var(--green-dim);letter-spacing:2px;margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.user-pill{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-family:var(--mono);font-size:11px;color:var(--white)}
+.user-pill .avatar{width:24px;height:24px;background:linear-gradient(135deg,var(--blue),var(--green));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:11px;font-weight:900;color:var(--bg)}
+.notif-btn{position:relative;background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--muted);font-family:var(--mono);font-size:11px;cursor:pointer;transition:all .2s}
+.notif-btn:hover{border-color:var(--amber);color:var(--amber)}
+.notif-badge{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-size:9px;font-family:var(--head);border-radius:10px;padding:1px 5px;min-width:16px;text-align:center;display:none}
+.notif-badge.show{display:block}
+.live-badge{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;color:var(--green)}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:blink 1.4s ease-in-out infinite;box-shadow:0 0 6px var(--green)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+#clock{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.btn-logout{background:transparent;border:1px solid rgba(255,61,90,.3);border-radius:6px;padding:5px 12px;color:var(--red);font-family:var(--mono);font-size:10px;cursor:pointer;transition:all .2s}
+.btn-logout:hover{background:rgba(255,61,90,.1)}
+
+/* ─── IP Banner ──────────────────────────────────────────── */
+.ip-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:8px;padding:12px 20px;margin-bottom:24px;font-family:var(--mono);font-size:11px}
+.ip-banner .lbl{color:var(--muted);letter-spacing:1px;font-size:9px}
+.ip-banner .val{color:var(--green)}
+.ip-banner .geo{color:var(--amber)}
+.ip-banner .sep{color:var(--border)}
+
+/* ─── Tabs ───────────────────────────────────────────────── */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.tab{background:transparent;border:none;border-bottom:2px solid transparent;padding:12px 20px;color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:1px;cursor:pointer;transition:all .2s;text-transform:uppercase;position:relative;margin-bottom:-1px}
+.tab:hover{color:var(--white)}
+.tab.active{color:var(--green);border-bottom-color:var(--green)}
+.tab-badge{background:var(--red);color:#fff;font-size:9px;border-radius:10px;padding:1px 5px;margin-left:6px;display:none}
+.tab-badge.show{display:inline}
+
+/* ─── Tab Panes ──────────────────────────────────────────── */
+.pane{display:none}
+.pane.active{display:block}
+
+/* ─── Stats Row ──────────────────────────────────────────── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .3s}
+.stat-card:hover{border-color:var(--green)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%}
+.stat-card.c-green::before{background:var(--green)}
+.stat-card.c-amber::before{background:var(--amber)}
+.stat-card.c-red::before{background:var(--red)}
+.stat-card.c-blue::before{background:var(--blue)}
+.stat-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.stat-value{font-family:var(--head);font-size:32px;font-weight:900;line-height:1;margin-bottom:4px}
+.stat-card.c-green .stat-value{color:var(--green)}
+.stat-card.c-amber .stat-value{color:var(--amber)}
+.stat-card.c-red   .stat-value{color:var(--red)}
+.stat-card.c-blue  .stat-value{color:var(--blue)}
+.stat-sub{font-size:11px;color:var(--muted);font-family:var(--mono)}
+
+/* ─── Panel ──────────────────────────────────────────────── */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.panel-title{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--white);text-transform:uppercase}
+.panel-count{font-family:var(--mono);font-size:10px;background:rgba(0,245,160,.1);color:var(--green);border:1px solid rgba(0,245,160,.2);border-radius:20px;padding:2px 10px}
+
+/* ─── Table ──────────────────────────────────────────────── */
+.table-wrap{overflow-x:auto;max-height:400px;overflow-y:auto}
+.table-wrap::-webkit-scrollbar{width:4px;height:4px}
+.table-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--bg);font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;padding:10px 14px;text-align:left;position:sticky;top:0;border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid rgba(30,45,64,.5);transition:background .15s;animation:fadeIn .4s ease forwards;opacity:0}
+@keyframes fadeIn{to{opacity:1}}
+tbody tr:hover{background:rgba(0,245,160,.04)}
+td{padding:10px 14px;font-family:var(--mono);font-size:11px;color:var(--text);white-space:nowrap}
+.risk-HIGH{background:rgba(255,61,90,.15);color:var(--red);border:1px solid rgba(255,61,90,.3);padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:1px}
+.risk-MEDIUM{background:rgba(245,166,35,.15);color:var(--amber);border:1px solid rgba(245,166,35,.3);padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:1px}
+.risk-LOW{background:rgba(0,245,160,.1);color:var(--green);border:1px solid rgba(0,245,160,.2);padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:1px}
+.anom-yes{color:var(--red)}
+.anom-no{color:var(--green)}
+.reasons-cell{max-width:280px;white-space:normal;line-height:1.5;color:var(--muted);font-size:10px}
+
+/* ─── Notifications ──────────────────────────────────────── */
+.notif-list{padding:12px;max-height:500px;overflow-y:auto}
+.notif-item{border-radius:8px;padding:16px;margin-bottom:10px;border-left:3px solid;cursor:pointer;transition:background .2s;animation:slideIn .4s ease forwards;opacity:0;transform:translateX(10px)}
+@keyframes slideIn{to{opacity:1;transform:translateX(0)}}
+.notif-item.HIGH  {background:rgba(255,61,90,.08);border-color:var(--red)}
+.notif-item.MEDIUM{background:rgba(245,166,35,.08);border-color:var(--amber)}
+.notif-item.unread::after{content:'NEW';font-family:var(--mono);font-size:9px;background:var(--red);color:#fff;border-radius:4px;padding:1px 5px;margin-left:8px;vertical-align:middle}
+.notif-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.notif-level{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px}
+.notif-level.HIGH  {color:var(--red)}
+.notif-level.MEDIUM{color:var(--amber)}
+.notif-time{font-family:var(--mono);font-size:9px;color:var(--muted)}
+.notif-title{font-family:var(--body);font-size:14px;font-weight:600;color:var(--white);margin-bottom:6px}
+.notif-msg{font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.notif-empty{text-align:center;padding:60px 20px;color:var(--muted);font-family:var(--mono);font-size:12px}
+.notif-empty .icon{font-size:40px;margin-bottom:14px;opacity:.3}
+
+/* ─── Submit Form ────────────────────────────────────────── */
+.form-wrap{padding:24px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.form-input,.form-select{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 14px;color:var(--white);font-family:var(--mono);font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+.form-input:focus,.form-select:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,245,160,.1)}
+.form-input[readonly]{color:var(--green);border-color:rgba(0,245,160,.3);background:rgba(0,245,160,.05)}
+.form-select option{background:var(--bg2)}
+.ip-status{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px}
+.ip-dot{width:6px;height:6px;border-radius:50%;background:var(--amber);flex-shrink:0}
+.ip-dot.detecting{animation:blink .8s infinite}
+.ip-dot.ready{background:var(--green);animation:none}
+.btn-submit{background:linear-gradient(135deg,var(--green),#00c77a);border:none;border-radius:8px;padding:13px;color:#060810;font-family:var(--head);font-size:13px;font-weight:900;letter-spacing:2px;cursor:pointer;transition:transform .15s,box-shadow .15s;width:100%;text-transform:uppercase}
+.btn-submit:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,245,160,.3)}
+.btn-submit:disabled{opacity:.5;cursor:not-allowed;transform:none}
+#submit-result{display:none;border-radius:8px;padding:14px;font-family:var(--mono);font-size:12px;margin-top:12px;line-height:2}
+#submit-result.show{display:block}
+#submit-result.HIGH  {background:rgba(255,61,90,.1);border:1px solid rgba(255,61,90,.3);color:var(--red)}
+#submit-result.MEDIUM{background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.3);color:var(--amber)}
+#submit-result.LOW   {background:rgba(0,245,160,.1);border:1px solid rgba(0,245,160,.2);color:var(--green)}
+
+/* ─── Misc ───────────────────────────────────────────────── */
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-row td{text-align:center;padding:30px;color:var(--muted);font-family:var(--mono);font-size:11px}
+.btn-refresh{background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 10px;color:var(--muted);font-family:var(--mono);font-size:9px;cursor:pointer;letter-spacing:1px;transition:all .2s}
+.btn-refresh:hover{border-color:var(--green);color:var(--green)}
+.btn-mark-read{background:transparent;border:1px solid rgba(0,245,160,.2);border-radius:6px;padding:4px 10px;color:var(--green-dim);font-family:var(--mono);font-size:9px;cursor:pointer;letter-spacing:1px;transition:all .2s}
+.btn-mark-read:hover{border-color:var(--green);color:var(--green)}
+
+/* ─── Toast ──────────────────────────────────────────────── */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;font-family:var(--mono);font-size:11px;max-width:320px;z-index:9998;transform:translateY(16px);opacity:0;transition:all .3s;border-left:3px solid var(--green)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.error{border-left-color:var(--red)}
+.toast.warn{border-left-color:var(--amber)}
+.toast-title{color:var(--white);font-weight:700;margin-bottom:3px;letter-spacing:1px}
+.toast-msg{color:var(--muted)}
+
+.footer{text-align:center;padding-top:28px;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px;border-top:1px solid var(--border);margin-top:28px}
+.footer span{color:var(--green)}
+
+/* ─── OTP Modal ─────────────────────────────────────────── */
+.otp-overlay{position:fixed;inset:0;background:rgba(6,8,16,.92);z-index:10000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.otp-modal{background:var(--bg2);border:2px solid var(--red);border-radius:16px;padding:40px 36px;width:460px;max-width:95vw;position:relative;box-shadow:0 0 60px rgba(255,61,90,.25)}
+.otp-modal h2{font-family:var(--head);font-size:18px;color:var(--red);letter-spacing:2px;margin-bottom:6px;text-align:center}
+.otp-modal .otp-sub{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;margin-bottom:24px;line-height:1.6}
+.otp-modal .otp-sub span{color:var(--amber)}
+.otp-timer{font-family:var(--head);font-size:28px;color:var(--amber);text-align:center;margin-bottom:20px;letter-spacing:4px}
+.otp-timer.urgent{color:var(--red);animation:blink .6s infinite}
+.otp-inputs{display:flex;gap:10px;justify-content:center;margin-bottom:20px}
+.otp-inputs input{width:52px;height:60px;background:var(--bg);border:2px solid var(--border);border-radius:8px;color:var(--white);font-family:var(--head);font-size:26px;text-align:center;outline:none;transition:border-color .2s}
+.otp-inputs input:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(255,61,90,.15)}
+.otp-actions{display:flex;gap:12px;margin-top:8px}
+.btn-otp-verify{flex:1;background:var(--red);border:none;border-radius:8px;padding:13px;color:#fff;font-family:var(--head);font-size:13px;font-weight:900;letter-spacing:2px;cursor:pointer;transition:opacity .2s}
+.btn-otp-verify:hover{opacity:.85}
+.btn-otp-verify:disabled{opacity:.4;cursor:not-allowed}
+.btn-otp-resend{background:transparent;border:1px solid var(--border);border-radius:8px;padding:13px 18px;color:var(--muted);font-family:var(--mono);font-size:11px;cursor:pointer;transition:all .2s}
+.btn-otp-resend:hover{border-color:var(--amber);color:var(--amber)}
+.otp-result{display:none;text-align:center;padding:12px;border-radius:8px;font-family:var(--mono);font-size:12px;margin-top:12px}
+.otp-result.show{display:block}
+.otp-result.ok{background:rgba(0,245,160,.1);border:1px solid rgba(0,245,160,.2);color:var(--green)}
+.otp-result.err{background:rgba(255,61,90,.1);border:1px solid rgba(255,61,90,.2);color:var(--red)}
+.pending-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(245,166,35,.15);border:1px solid rgba(245,166,35,.3);color:var(--amber);border-radius:4px;padding:2px 8px;font-size:10px;font-family:var(--mono);font-weight:700;cursor:pointer}
+.pending-badge:hover{background:rgba(245,166,35,.25)}
+.blocked-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(255,61,90,.1);border:1px solid rgba(255,61,90,.2);color:var(--red);border-radius:4px;padding:2px 8px;font-size:10px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  LOGIN PAGE                                           -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">🛡</div>
+      <h1>TWINSHIELD</h1>
+      <p>CYBER THREAT INTELLIGENCE SYSTEM</p>
+    </div>
+    <div class="login-form">
+      <div>
+        <label class="login-label">Email Address</label>
+        <input type="email" class="login-input" id="l-email"
+               placeholder="arjun.sharma@kluniv.ac.in"
+               onkeydown="if(event.key==='Enter') doLogin()"/>
+      </div>
+      <div>
+        <label class="login-label">Password</label>
+        <input type="password" class="login-input" id="l-pass"
+               placeholder="••••••••••••"
+               onkeydown="if(event.key==='Enter') doLogin()"/>
+      </div>
+      <div class="login-hint">
+        Demo credentials:<br/>
+        <span>arjun.sharma@kluniv.ac.in</span> / <span>twinshield123</span><br/>
+        <span>priya.reddy@kluniv.ac.in</span> / <span>twinshield123</span><br/>
+        <span>sukriti.ganti@kluniv.ac.in</span> / <span>twinshield123</span>
+      </div>
+      <div class="login-error" id="login-error">Invalid email or password</div>
+      <button class="btn-login" id="btn-login" onclick="doLogin()">
+        ⟁ &nbsp;LOGIN TO TWINSHIELD
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  MAIN APP                                             -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="app">
+<div class="shell">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">🛡</div>
+      <div class="logo-text">
+        <h1>TWINSHIELD</h1>
+        <p>CYBER THREAT INTELLIGENCE SYSTEM</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+      <div id="clock">--:--:--</div>
+      <button class="notif-btn" onclick="switchTab('notifications')">
+        🔔 ALERTS <span class="notif-badge" id="notif-badge">0</span>
+      </button>
+      <div class="user-pill">
+        <div class="avatar" id="user-avatar">?</div>
+        <span id="user-name-pill">Loading...</span> <span id="role-badge" style="display:none;font-size:9px;background:rgba(245,166,35,.2);color:var(--amber);border:1px solid rgba(245,166,35,.3);border-radius:10px;padding:1px 7px;font-family:var(--mono);letter-spacing:1px">ADMIN</span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">✕ LOGOUT</button>
+    </div>
+  </div>
+
+  <!-- IP Banner -->
+  <div class="ip-banner">
+    <span class="lbl">🌐 YOUR IP</span>
+    <span class="val" id="banner-ip"><span class="spinner"></span></span>
+    <span class="sep">|</span>
+    <span class="lbl">CITY</span><span class="geo" id="banner-city">—</span>
+    <span class="sep">|</span>
+    <span class="lbl">REGION</span><span class="geo" id="banner-region">—</span>
+    <span class="sep">|</span>
+    <span class="lbl">COUNTRY</span><span class="geo" id="banner-country">—</span>
+    <span class="sep">|</span>
+    <span class="lbl">ISP</span><span class="geo" id="banner-isp">—</span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')"    id="tab-overview">◈ OVERVIEW</button>
+    <button class="tab"        onclick="switchTab('my-tx')"       id="tab-my-tx">⟁ MY TRANSACTIONS</button>
+    <button class="tab"        onclick="switchTab('submit')"      id="tab-submit">⊕ SUBMIT</button>
+    <button class="tab"        onclick="switchTab('notifications')"id="tab-notifications">
+      🔔 MESSAGES <span class="tab-badge" id="tab-notif-badge">0</span>
+    </button>
+    <button class="tab" id="tab-all-tx" onclick="switchTab('all-tx')" style="display:none">≡ ALL TRANSACTIONS</button>
+    <button class="tab"        onclick="switchTab('csv')"          id="tab-csv">📂 CSV UPLOAD</button>
+    <button class="tab"        onclick="switchTab('sms')"          id="tab-sms">📱 SMS PARSER</button>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  TAB: OVERVIEW                                      -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="pane active" id="pane-overview">
+
+    <div class="stats-row">
+      <div class="stat-card c-blue">
+        <div class="stat-label">My Transactions</div>
+        <div class="stat-value" id="my-tx-count">—</div>
+        <div class="stat-sub">total history</div>
+      </div>
+      <div class="stat-card c-amber">
+        <div class="stat-label">My Alerts</div>
+        <div class="stat-value" id="my-alert-count">—</div>
+        <div class="stat-sub">flagged by TwinShield</div>
+      </div>
+      <div class="stat-card c-red">
+        <div class="stat-label">Unread Messages</div>
+        <div class="stat-value" id="my-unread-count">—</div>
+        <div class="stat-sub">from TwinShield</div>
+      </div>
+      <div class="stat-card c-green">
+        <div class="stat-label">System Alerts</div>
+        <div class="stat-value" id="sys-alert-count">—</div>
+        <div class="stat-sub">all users combined</div>
+      </div>
+    </div>
+
+    <!-- My Recent Transactions -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">⟁ MY RECENT TRANSACTIONS</div>
+        <button class="btn-refresh" onclick="loadMyTransactions()">↻ REFRESH</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>#ID</th><th>AMOUNT</th><th>IP ADDRESS</th>
+            <th>DEVICE</th><th>ANOMALY</th><th>RISK</th>
+            <th>FLAGGED REASONS</th><th>TIME</th>
+          </tr></thead>
+          <tbody id="my-tx-body">
+            <tr class="loading-row"><td colspan="8"><span class="spinner"></span> Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- System-wide HIGH alerts -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">⚠ SYSTEM THREAT ALERTS (ALL USERS)</div>
+        <button class="btn-refresh" onclick="loadSystemAlerts()">↻ REFRESH</button>
+      </div>
+      <div id="sys-alerts-list" style="padding:12px">
+        <div style="text-align:center;padding:20px;color:var(--muted);font-family:var(--mono);font-size:11px">
+          <span class="spinner"></span> Loading...
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN: System-wide user management panel -->
+    <div class="panel" id="admin-users-panel" style="display:none">
+      <div class="panel-header">
+        <div class="panel-title">👑 ADMIN — ALL REGISTERED USERS</div>
+        <button class="btn-refresh" onclick="loadAdminUsers()">↻ REFRESH</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>#ID</th><th>NAME</th><th>EMAIL</th><th>PHONE</th>
+            <th>ROLE</th><th>TOTAL TX</th><th>HIGH RISK</th><th>JOINED</th>
+          </tr></thead>
+          <tbody id="admin-users-body">
+            <tr class="loading-row"><td colspan="8"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /pane-overview -->
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  TAB: MY TRANSACTIONS                               -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="pane" id="pane-my-tx">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">⟁ MY FULL TRANSACTION HISTORY</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="panel-count" id="my-tx-full-count">0 records</span>
+          <button class="btn-refresh" onclick="loadMyTransactions()">↻ REFRESH</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>#ID</th><th>AMOUNT</th><th>IP ADDRESS</th>
+            <th>DEVICE</th><th>ANOMALY</th><th>RISK</th>
+            <th>FLAGGED REASONS</th><th>TIME</th>
+          </tr></thead>
+          <tbody id="my-tx-full-body">
+            <tr class="loading-row"><td colspan="8"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  TAB: SUBMIT TRANSACTION                            -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="pane" id="pane-submit">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">⊕ SUBMIT NEW TRANSACTION</div>
+      </div>
+      <div class="form-wrap">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" class="form-input" id="f-amount" placeholder="e.g. 5000" min="1"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Device Type</label>
+            <select class="form-select" id="f-device">
+              <option value="trusted">trusted</option>
+              <option value="untrusted">untrusted</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">IP Address 🌐 (Auto-Detected)</label>
+            <input type="text" class="form-input" id="f-location" readonly placeholder="detecting..."/>
+            <div class="ip-status">
+              <div class="ip-dot detecting" id="ip-dot"></div>
+              <span id="ip-status-text">Fetching your real IP...</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Logged in as</label>
+            <input type="text" class="form-input" id="f-user-display" readonly/>
+          </div>
+        </div>
+
+        <!-- What TwinShield checks — education panel -->
+        <div style="background:rgba(0,245,160,.03);border:1px solid rgba(0,245,160,.1);border-radius:8px;padding:16px;margin-bottom:16px;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:2">
+          <div style="color:var(--green);margin-bottom:8px;letter-spacing:1px">🛡 WHAT TWINSHIELD CHECKS ON THIS TRANSACTION:</div>
+          🌐 &nbsp;<b style="color:var(--white)">IP ADDRESS</b> — Is this IP in your known IP history?<br/>
+          💰 &nbsp;<b style="color:var(--white)">AMOUNT</b> — Is this amount unusual vs your personal average?<br/>
+          ⚡ &nbsp;<b style="color:var(--white)">FREQUENCY</b> — Too many transactions in a short time?<br/>
+          📱 &nbsp;<b style="color:var(--white)">DEVICE</b> — Is this a device you've used before?<br/>
+          🕐 &nbsp;<b style="color:var(--white)">HOUR</b> — Is this within your normal transaction hours?
+        </div>
+
+        <button class="btn-submit" id="btn-submit" onclick="submitTransaction()">
+          ⟁ &nbsp;ANALYZE &amp; SUBMIT TRANSACTION
+        </button>
+        <div id="submit-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  TAB: NOTIFICATIONS / MESSAGES                      -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="pane" id="pane-notifications">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🔔 MESSAGES FROM TWINSHIELD</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="panel-count" id="notif-count-label">0 messages</span>
+          <button class="btn-mark-read" onclick="markAllRead()">✓ MARK ALL READ</button>
+          <button class="btn-refresh"   onclick="loadNotifications()">↻</button>
+        </div>
+      </div>
+      <div class="notif-list" id="notif-list">
+        <div style="text-align:center;padding:30px;color:var(--muted);font-family:var(--mono);font-size:11px">
+          <span class="spinner"></span> Loading...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  TAB: ALL TRANSACTIONS (Admin View)                 -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="pane" id="pane-all-tx">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">≡ ALL TRANSACTIONS (SYSTEM-WIDE)</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="panel-count" id="all-tx-count">0 records</span>
+          <button class="btn-refresh" onclick="loadAllTransactions()">↻ REFRESH</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>#ID</th><th>USER</th><th>AMOUNT</th><th>IP ADDRESS</th>
+            <th>DEVICE</th><th>ANOMALY</th><th>RISK</th>
+            <th>REASONS</th><th>TIME</th>
+          </tr></thead>
+          <tbody id="all-tx-body">
+            <tr class="loading-row"><td colspan="9"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  TAB: CSV UPLOAD                                    -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="pane" id="pane-csv">
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📂 BANK STATEMENT CSV UPLOAD</div>
+      </div>
+      <div class="form-wrap">
+
+        <!-- Info box -->
+        <div style="background:rgba(61,158,255,.05);border:1px solid rgba(61,158,255,.15);border-radius:8px;padding:16px;margin-bottom:20px;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:2">
+          <div style="color:var(--blue);margin-bottom:8px;letter-spacing:1px">📋 HOW THIS WORKS:</div>
+          1. Download your bank statement as CSV from your bank's app/website<br/>
+          2. Upload it here → TwinShield reads every transaction automatically<br/>
+          3. Each transaction is checked against your Digital Twin Profile<br/>
+          4. Suspicious ones are flagged and added to your notifications<br/><br/>
+          <div style="color:var(--green)">✅ Supported: HDFC, SBI, ICICI bank CSV and XLS/XLSX files</div>
+        </div>
+
+        <!-- CSV Format guide -->
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:20px;font-family:var(--mono);font-size:10px;color:var(--muted)">
+          <div style="color:var(--amber);margin-bottom:8px">📌 HDFC BANK STATEMENT FORMAT (AUTO-DETECTED):</div>
+          <span style="color:var(--white)">Date | Narration | Chq/Ref No | Value Dt | Withdrawal Amt | Deposit Amt | Closing Balance</span><br/><br/>
+          Example row:<br/>
+          <span style="color:var(--green)">03/03/26 | UPI-BLINKIT-PAYTM... | 0000123456 | 03/03/26 | 344.00 | | 42702.65</span><br/><br/>
+          <span style="color:var(--blue)">Just upload your downloaded HDFC statement directly — no changes needed!</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Upload Bank Statement CSV</label>
+            <input type="file" class="form-input" id="csv-file" accept=".csv,.xls,.xlsx"
+                   style="padding:8px;cursor:pointer"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Analyze as User</label>
+            <input type="text" class="form-input" id="csv-user-display" readonly/>
+          </div>
+        </div>
+
+        <button class="btn-submit" id="btn-csv" onclick="uploadCsv()">
+          📂 &nbsp;UPLOAD &amp; ANALYZE ALL TRANSACTIONS
+        </button>
+
+        <!-- Summary cards -->
+        <div id="csv-summary" style="display:none;margin-top:20px">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+            <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px">PROCESSED</div>
+              <div style="font-family:var(--head);font-size:28px;color:var(--blue)" id="csv-total">0</div>
+            </div>
+            <div style="background:var(--bg);border:1px solid rgba(255,61,90,.2);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px">HIGH RISK</div>
+              <div style="font-family:var(--head);font-size:28px;color:var(--red)" id="csv-high">0</div>
+            </div>
+            <div style="background:var(--bg);border:1px solid rgba(245,166,35,.2);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px">MEDIUM RISK</div>
+              <div style="font-family:var(--head);font-size:28px;color:var(--amber)" id="csv-medium">0</div>
+            </div>
+            <div style="background:var(--bg);border:1px solid rgba(0,245,160,.2);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px">SAFE</div>
+              <div style="font-family:var(--head);font-size:28px;color:var(--green)" id="csv-low">0</div>
+            </div>
+          </div>
+
+          <!-- Results table -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">⟁ CSV ANALYSIS RESULTS</div>
+              <span class="panel-count" id="csv-result-count">0 transactions</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>DATE</th><th>MERCHANT</th><th>AMOUNT</th><th>TYPE</th>
+                  <th>DEVICE</th><th>ANOMALY</th><th>RISK</th>
+                  <th>REASONS FLAGGED</th>
+                </tr></thead>
+                <tbody id="csv-result-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div><!-- /pane-csv -->
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!--  TAB: SMS PARSER                                    -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="pane" id="pane-sms">
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📱 SMS TRANSACTION PARSER</div>
+      </div>
+      <div class="form-wrap">
+
+        <!-- Info box -->
+        <div style="background:rgba(0,245,160,.03);border:1px solid rgba(0,245,160,.1);border-radius:8px;padding:16px;margin-bottom:20px;font-family:var(--mono);font-size:10px;color:var(--muted);line-height:2">
+          <div style="color:var(--green);margin-bottom:8px;letter-spacing:1px">📱 HOW SMS PARSING WORKS:</div>
+          When your bank sends an SMS like:<br/>
+          <span style="color:var(--white)">"INR 5,000 debited from A/c XX1234 on 01-Apr UPI Ref: 408923"</span><br/><br/>
+          TwinShield automatically extracts the amount and checks it against your profile.<br/>
+          In a real Android app, this happens automatically on every incoming bank SMS.<br/><br/>
+          <div style="color:var(--amber)">⚡ For demo: paste any bank SMS below and click Analyze</div>
+        </div>
+
+        <!-- SMS presets for demo -->
+        <div style="margin-bottom:16px">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;margin-bottom:10px">QUICK DEMO SMS — CLICK TO LOAD:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button onclick="loadSmsPreset(1)" style="background:rgba(0,245,160,.1);border:1px solid rgba(0,245,160,.2);border-radius:6px;padding:6px 12px;color:var(--green);font-family:var(--mono);font-size:10px;cursor:pointer">✅ Normal ₹4,500</button>
+            <button onclick="loadSmsPreset(2)" style="background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.2);border-radius:6px;padding:6px 12px;color:var(--amber);font-family:var(--mono);font-size:10px;cursor:pointer">⚡ Medium ₹25,000</button>
+            <button onclick="loadSmsPreset(3)" style="background:rgba(255,61,90,.1);border:1px solid rgba(255,61,90,.2);border-radius:6px;padding:6px 12px;color:var(--red);font-family:var(--mono);font-size:10px;cursor:pointer">⚠ High ₹95,000</button>
+            <button onclick="loadSmsPreset(4)" style="background:rgba(255,61,90,.1);border:1px solid rgba(255,61,90,.2);border-radius:6px;padding:6px 12px;color:var(--red);font-family:var(--mono);font-size:10px;cursor:pointer">🌙 Midnight ₹78,000</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:16px">
+          <label class="form-label">Bank SMS Text</label>
+          <textarea id="sms-text" class="form-input"
+                    style="height:100px;resize:vertical;line-height:1.6"
+                    placeholder="Paste your bank SMS here...&#10;Example: INR 5,000 debited from A/c XX1234 on 01-Apr-2026 by UPI. UPI Ref 408923400. If not you, call 1800XXXXXX"></textarea>
+        </div>
+
+        <button class="btn-submit" id="btn-sms" onclick="analyzeSms()">
+          📱 &nbsp;PARSE SMS &amp; ANALYZE TRANSACTION
+        </button>
+
+        <!-- SMS Result -->
+        <div id="sms-result" style="display:none;margin-top:16px;border-radius:8px;padding:16px;font-family:var(--mono);font-size:12px;line-height:2"></div>
+
+      </div>
+    </div>
+
+    <!-- Android Integration Guide -->
+    <div class="panel" style="margin-top:20px">
+      <div class="panel-header">
+        <div class="panel-title">🤖 ANDROID AUTO-INTEGRATION GUIDE</div>
+      </div>
+      <div style="padding:20px;font-family:var(--mono);font-size:11px;color:var(--muted);line-height:2">
+        <div style="color:var(--green);margin-bottom:12px">To make SMS parsing FULLY AUTOMATIC on Android:</div>
+
+        <div style="color:var(--white);margin-bottom:6px">Step 1 — Create Android App with SMS permission:</div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:14px;color:var(--green)">
+          &lt;uses-permission android:name="android.permission.RECEIVE_SMS"/&gt;<br/>
+          &lt;uses-permission android:name="android.permission.READ_SMS"/&gt;
+        </div>
+
+        <div style="color:var(--white);margin-bottom:6px">Step 2 — BroadcastReceiver listens for incoming SMS:</div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:14px;color:var(--green)">
+          // Filter bank SMS (HDFC, SBI, ICICI, etc.)<br/>
+          if (sender.contains("HDFCBK") || sender.contains("SBIINB")) {'{'}<br/>
+          &nbsp;&nbsp;sendToTwinShield(messageBody);<br/>
+          {'}'}
+        </div>
+
+        <div style="color:var(--white);margin-bottom:6px">Step 3 — Send to TwinShield API:</div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:14px;color:var(--green)">
+          POST http://YOUR_NGROK_URL/api/upload/sms<br/>
+          {'{'}<br/>
+          &nbsp;&nbsp;"userId": 1,<br/>
+          &nbsp;&nbsp;"smsText": "INR 5000 debited from..."<br/>
+          {'}'}
+        </div>
+
+        <div style="color:var(--amber)">⚡ Result: Every bank SMS on your phone is automatically analyzed by TwinShield in real time!</div>
+      </div>
+    </div>
+
+  </div><!-- /pane-sms -->
+
+  <div class="footer">
+    <span>TWINSHIELD</span> v2.0 &nbsp;·&nbsp; Digital Twin CTI &nbsp;·&nbsp;
+    KL University ECE &nbsp;·&nbsp; Backend: <span>localhost:8080</span>
+  </div>
+</div><!-- /shell -->
+</div><!-- /app -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div class="toast-msg"   id="toast-msg"></div>
+</div>
+
+<script>
+const API = 'http://localhost:8080';
+let currentUser  = null;
+let detectedIP   = '';
+let refreshTimer = null;
+
+// ══════════════════════════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════════════════════════
+
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('en-IN', { hour12: false }) + ' IST';
+}
+setInterval(updateClock, 1000); updateClock();
+
+function showToast(title, msg, type='') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-msg').textContent   = msg;
+  t.className = 'toast show' + (type ? ' '+type : '');
+  setTimeout(() => t.className = 'toast', 5000);
+}
+
+function fmtAmt(n)  { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+function fmtTime(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-IN') + ' ' +
+         d.toLocaleTimeString('en-IN', { hour12: false });
+}
+
+function txRow(t, showUser) {
+  return `
+    <tr style="animation-delay:${Math.random()*.3}s">
+      ${showUser ? `<td style="color:var(--white);font-weight:600">${t.userName||'—'}</td>` : ''}
+      <td>#${t.id||t.transactionId}</td>
+      <td style="color:var(--white)">${fmtAmt(t.amount)}</td>
+      <td style="color:var(--blue)">${t.location}</td>
+      <td class="${t.device==='untrusted'?'anom-yes':'anom-no'}">${t.device}</td>
+      <td class="${t.anomaly?'anom-yes':'anom-no'}">${t.anomaly?'⚠ YES':'✓ NO'}</td>
+      <td><span class="risk-${t.riskLevel}">${t.riskLevel}</span></td>
+      <td class="reasons-cell">${t.anomalyReasons||'—'}</td>
+      <td style="color:var(--muted)">${fmtTime(t.timestamp)}</td>
+    </tr>`;
+}
+
+// ══════════════════════════════════════════════════════════
+//  TAB SWITCHING
+// ══════════════════════════════════════════════════════════
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('pane-' + name).classList.add('active');
+
+  if (name === 'my-tx')        loadMyTransactions();
+  if (name === 'all-tx')       loadAllTransactions();
+  if (name === 'notifications'){ loadNotifications(); markAllRead(); }
+  if (name === 'overview')     loadOverview();
+  if (name === 'csv')          { document.getElementById('csv-user-display').value = currentUser ? `${currentUser.name} (ID: ${currentUser.userId})` : ''; }
+  if (name === 'sms')          {}
+}
+
+// ══════════════════════════════════════════════════════════
+//  DETECT REAL IP
+// ══════════════════════════════════════════════════════════
+
+async function detectRealIP() {
+  const dot    = document.getElementById('ip-dot');
+  const status = document.getElementById('ip-status-text');
+  const input  = document.getElementById('f-location');
+  try {
+    const res  = await fetch('http://ip-api.com/json/?fields=status,query,country,regionName,city,isp');
+    const data = await res.json();
+    if (data.status === 'success') {
+      detectedIP   = data.query;
+      input.value  = detectedIP;
+      dot.className = 'ip-dot ready';
+      status.textContent = `✓ ${detectedIP} — ${data.city}, ${data.regionName}`;
+      document.getElementById('banner-ip').textContent      = data.query;
+      document.getElementById('banner-city').textContent    = data.city;
+      document.getElementById('banner-region').textContent  = data.regionName;
+      document.getElementById('banner-country').textContent = data.country;
+      document.getElementById('banner-isp').textContent     = data.isp;
+      return;
+    }
+    throw new Error('ip-api failed');
+  } catch {
+    try {
+      const r2 = await fetch('https://api.ipify.org?format=json');
+      const d2 = await r2.json();
+      detectedIP   = d2.ip;
+      input.value  = detectedIP;
+      dot.className = 'ip-dot ready';
+      status.textContent = `✓ ${detectedIP}`;
+      document.getElementById('banner-ip').textContent = detectedIP;
+    } catch {
+      detectedIP = '127.0.0.1';
+      input.value = detectedIP;
+      dot.className = 'ip-dot error';
+      status.textContent = '⚠ Could not detect IP';
+      document.getElementById('banner-ip').textContent = '127.0.0.1';
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════════
+
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value.trim();
+  const btn   = document.getElementById('btn-login');
+  const err   = document.getElementById('login-error');
+
+  if (!email || !pass) { err.textContent='Please enter email and password'; err.classList.add('show'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> AUTHENTICATING...';
+  err.classList.remove('show');
+
+  try {
+    const res  = await fetch(`${API}/api/auth/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: pass })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      currentUser = data;
+      currentUser.isAdmin = (data.role === 'ADMIN');
+      // Update UI
+      document.getElementById('user-name-pill').textContent = data.name;
+      if (data.role === 'ADMIN') {
+        document.getElementById('role-badge').style.display = 'inline';
+        document.getElementById('tab-all-tx').style.display = 'block';
+        // Show system-wide stats for admin
+        document.getElementById('sys-alert-count').textContent = '...';
+      }
+      document.getElementById('user-avatar').textContent    = data.name.charAt(0).toUpperCase();
+      document.getElementById('f-user-display').value       = `${data.name} (ID: ${data.userId})`;
+      // Show app, hide login
+      document.getElementById('login-page').style.display = 'none';
+      document.getElementById('app').style.display        = 'block';
+      // Load data
+      detectRealIP();
+      loadOverview();
+      loadNotificationBadge();
+      // Auto-refresh every 30s
+      refreshTimer = setInterval(() => {
+        loadOverview();
+        loadNotificationBadge();
+      }, 30000);
+    } else {
+      err.textContent = data.message || 'Invalid credentials';
+      err.classList.add('show');
+    }
+  } catch (e) {
+    err.textContent = '⚠ Cannot reach backend at localhost:8080';
+    err.classList.add('show');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '⟁ &nbsp;LOGIN TO TWINSHIELD';
+  }
+}
+
+function doLogout() {
+  currentUser = null;
+  clearInterval(refreshTimer);
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('app').style.display        = 'none';
+  document.getElementById('l-email').value = '';
+  document.getElementById('l-pass').value  = '';
+}
+
+// ══════════════════════════════════════════════════════════
+//  LOAD DATA
+// ══════════════════════════════════════════════════════════
+
+async function loadOverview() {
+  loadMyTransactions(true);
+  loadSystemAlerts();
+  loadNotificationBadge();
+  if (currentUser && currentUser.isAdmin) {
+    document.getElementById('admin-users-panel').style.display = 'block';
+    document.getElementById('sys-stat-label').textContent = 'Total Users';
+    document.getElementById('sys-stat-sub').textContent   = 'registered accounts';
+    loadAdminUsers();
+  }
+}
+
+async function loadMyTransactions(overviewOnly = false) {
+  if (!currentUser) return;
+  try {
+    const res  = await fetch(`${API}/api/transactions/user/${currentUser.userId}`);
+    const data = await res.json();
+
+    const alerts  = data.filter(t => t.riskLevel !== 'LOW').length;
+    document.getElementById('my-tx-count').textContent     = data.length;
+    document.getElementById('my-alert-count').textContent  = alerts;
+    document.getElementById('my-tx-full-count').textContent= data.length + ' records';
+
+    // Overview: last 5 only
+    const recent = data.slice(0, 5);
+    const overviewHtml = recent.length
+      ? recent.map(t => txRow(t, false)).join('')
+      : '<tr class="loading-row"><td colspan="8">No transactions yet — submit your first one!</td></tr>';
+    document.getElementById('my-tx-body').innerHTML = overviewHtml;
+
+    // Full tab: all
+    if (!overviewOnly) {
+      document.getElementById('my-tx-full-body').innerHTML = data.length
+        ? data.map(t => txRow(t, false)).join('')
+        : '<tr class="loading-row"><td colspan="8">No transactions yet</td></tr>';
+    }
+  } catch (e) {
+    const msg = '<tr class="loading-row"><td colspan="8" style="color:var(--red)">⚠ Backend unreachable</td></tr>';
+    document.getElementById('my-tx-body').innerHTML = msg;
+  }
+}
+
+async function loadAllTransactions() {
+  const body = document.getElementById('all-tx-body');
+  body.innerHTML = '<tr class="loading-row"><td colspan="9"><span class="spinner"></span></td></tr>';
+  try {
+    const res  = await fetch(`${API}/api/transactions`);
+    const data = await res.json();
+    document.getElementById('all-tx-count').textContent = data.length + ' records';
+    body.innerHTML = data.length
+      ? data.map(t => txRow(t, true)).join('')
+      : '<tr class="loading-row"><td colspan="9">No transactions found</td></tr>';
+  } catch {
+    body.innerHTML = '<tr class="loading-row"><td colspan="9" style="color:var(--red)">⚠ Backend unreachable</td></tr>';
+  }
+}
+
+async function loadSystemAlerts() {
+  const list = document.getElementById('sys-alerts-list');
+  try {
+    const res  = await fetch(`${API}/api/alerts`);
+    const data = await res.json();
+    document.getElementById('sys-alert-count').textContent = data.length;
+
+    if (!data.length) {
+      list.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted);font-family:var(--mono);font-size:11px">✅ No active threats. All clear.</div>';
+      return;
+    }
+    list.innerHTML = data.map((a,i) => `
+      <div style="border-radius:8px;padding:14px;margin-bottom:10px;border-left:3px solid ${a.riskLevel==='HIGH'?'var(--red)':'var(--amber)'};background:${a.riskLevel==='HIGH'?'rgba(255,61,90,.08)':'rgba(245,166,35,.08)'};animation:slideIn .4s ease forwards;opacity:0;animation-delay:${i*.07}s">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-family:var(--mono);font-size:10px;font-weight:700;color:${a.riskLevel==='HIGH'?'var(--red)':'var(--amber)'};letter-spacing:2px">▲ ${a.riskLevel} RISK</span>
+          <span style="font-family:var(--mono);font-size:9px;color:var(--muted)">TXN#${a.transactionId} · ${a.userName}</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:4px">${a.anomalyReasons||a.alertMessage||'—'}</div>
+        <div style="font-family:var(--head);font-size:15px;font-weight:700;color:${a.riskLevel==='HIGH'?'var(--red)':'var(--amber)'}">${fmtAmt(a.amount)} · ${a.location}</div>
+      </div>`).join('');
+  } catch {
+    list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--red);font-family:var(--mono);font-size:11px">⚠ Backend unreachable</div>';
+  }
+}
+
+async function loadNotifications() {
+  if (!currentUser) return;
+  const list = document.getElementById('notif-list');
+  list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);font-family:var(--mono);font-size:11px"><span class="spinner"></span> Loading...</div>';
+  try {
+    const res  = await fetch(`${API}/api/notifications/${currentUser.userId}`);
+    const data = await res.json();
+    document.getElementById('notif-count-label').textContent = data.length + ' messages';
+
+    if (!data.length) {
+      list.innerHTML = '<div class="notif-empty"><div class="icon">💬</div>No messages yet.<br>TwinShield will alert you here when suspicious activity is detected.</div>';
+      return;
+    }
+    list.innerHTML = data.map((n,i) => `
+      <div class="notif-item ${n.riskLevel||'MEDIUM'} ${n.isRead?'':'unread'}"
+           style="animation-delay:${i*.07}s"
+           onclick="markOneRead(${n.id}, this)">
+        <div class="notif-top">
+          <span class="notif-level ${n.riskLevel||'MEDIUM'}">▲ ${n.riskLevel||'ALERT'}</span>
+          <span class="notif-time">${fmtTime(n.createdAt)}</span>
+        </div>
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-msg">${n.message}</div>
+      </div>`).join('');
+  } catch {
+    list.innerHTML = '<div class="notif-empty" style="color:var(--red)">⚠ Backend unreachable</div>';
+  }
+}
+
+async function loadNotificationBadge() {
+  if (!currentUser) return;
+  try {
+    const res  = await fetch(`${API}/api/notifications/${currentUser.userId}/unread-count`);
+    const data = await res.json();
+    const cnt  = data.count || 0;
+
+    document.getElementById('my-unread-count').textContent = cnt;
+
+    const badge    = document.getElementById('notif-badge');
+    const tabBadge = document.getElementById('tab-notif-badge');
+    if (cnt > 0) {
+      badge.textContent    = cnt;
+      tabBadge.textContent = cnt;
+      badge.classList.add('show');
+      tabBadge.classList.add('show');
+    } else {
+      badge.classList.remove('show');
+      tabBadge.classList.remove('show');
+    }
+  } catch { /* silent */ }
+}
+
+async function markAllRead() {
+  if (!currentUser) return;
+  await fetch(`${API}/api/notifications/${currentUser.userId}/mark-all-read`, { method: 'PUT' });
+  loadNotificationBadge();
+  document.getElementById('notif-badge').classList.remove('show');
+  document.getElementById('tab-notif-badge').classList.remove('show');
+}
+
+async function markOneRead(id, el) {
+  await fetch(`${API}/api/notifications/read/${id}`, { method: 'PUT' });
+  if (el) el.classList.remove('unread');
+  loadNotificationBadge();
+}
+
+// ══════════════════════════════════════════════════════════
+//  SUBMIT TRANSACTION
+// ══════════════════════════════════════════════════════════
+
+async function submitTransaction() {
+  if (!currentUser) return;
+  const amount = document.getElementById('f-amount').value.trim();
+  const device = document.getElementById('f-device').value;
+  const ip     = detectedIP || document.getElementById('f-location').value || '127.0.0.1';
+
+  if (!amount) { showToast('Missing Field', 'Please enter an amount.', 'error'); return; }
+
+  const btn    = document.getElementById('btn-submit');
+  const result = document.getElementById('submit-result');
+  btn.disabled  = true;
+  btn.innerHTML = '<span class="spinner"></span> ANALYZING WITH DIGITAL TWIN ENGINE...';
+  result.className = ''; result.style.display = 'none';
+
+  try {
+    const res = await fetch(`${API}/api/transactions`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId:   currentUser.userId,
+        amount:   parseFloat(amount),
+        device:   device,
+        location: ip
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Server error');
+
+    const lvl = data.riskLevel;
+    result.className = `show ${lvl}`;
+    result.style.display = 'block';
+    result.innerHTML = `
+      ▲ DIGITAL TWIN ANALYSIS COMPLETE<br><br>
+      RISK LEVEL &nbsp;&nbsp;: <strong>${lvl}</strong><br>
+      ANOMALY &nbsp;&nbsp;&nbsp;&nbsp;: <strong>${data.anomaly ? '⚠ DETECTED' : '✓ NONE'}</strong><br>
+      TXN ID &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>#${data.id}</strong><br>
+      AMOUNT &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>${fmtAmt(data.amount)}</strong><br>
+      IP ADDRESS &nbsp;: <strong>${ip}</strong><br>
+      ${data.anomalyReasons ? 'REASONS &nbsp;&nbsp;&nbsp;&nbsp;: <strong>' + data.anomalyReasons + '</strong>' : ''}
+    `;
+
+    const toastType = lvl === 'HIGH' ? 'error' : lvl === 'MEDIUM' ? 'warn' : '';
+    showToast(
+      lvl === 'HIGH' ? '⚠ HIGH RISK DETECTED' : lvl === 'MEDIUM' ? '⚡ MEDIUM RISK' : '✓ Transaction Safe',
+      `${fmtAmt(data.amount)} | ${device} | ${ip}`,
+      toastType
+    );
+
+    // If anomaly → refresh notifications after short delay
+    if (data.anomaly) {
+      setTimeout(() => { loadNotificationBadge(); loadNotifications(); }, 1500);
+    }
+
+    setTimeout(() => { loadMyTransactions(true); loadSystemAlerts(); }, 800);
+    document.getElementById('f-amount').value = '';
+
+  } catch (e) {
+    showToast('Error', e.message || 'Backend unreachable', 'error');
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = '⟁ &nbsp;ANALYZE &amp; SUBMIT TRANSACTION';
+  }
+}// ══════════════════════════════════════════════════════════
+//  CSV UPLOAD
+// ══════════════════════════════════════════════════════════
+
+async function uploadCsv() {
+  if (!currentUser) return;
+  const fileInput = document.getElementById('csv-file');
+  const file = fileInput.files[0];
+
+  if (!file) { showToast('No File', 'Please select a CSV file first.', 'error'); return; }
+  if (!file.name.endsWith('.csv')) { showToast('Wrong Format', 'Please upload a .csv file.', 'error'); return; }
+
+  const btn = document.getElementById('btn-csv');
+  btn.disabled  = true;
+  btn.innerHTML = '<span class="spinner"></span> ANALYZING ALL TRANSACTIONS...';
+  document.getElementById('csv-summary').style.display = 'none';
+
+  try {
+    const formData = new FormData();
+    formData.append('file',   file);
+    formData.append('userId', currentUser.userId);
+    formData.append('userIp', detectedIP || '103.255.144.74');
+
+    const res  = await fetch(`${API}/api/upload/csv?userId=${currentUser.userId}&userIp=${encodeURIComponent(detectedIP || '103.255.144.74')}`, {
+      method: 'POST', body: formData
+    });
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    // Show summary
+    document.getElementById('csv-summary').style.display = 'block';
+    document.getElementById('csv-total').textContent        = data.totalProcessed;
+    document.getElementById('csv-high').textContent         = data.highRisk;
+    document.getElementById('csv-medium').textContent       = data.mediumRisk;
+    document.getElementById('csv-low').textContent          = data.lowRisk;
+    document.getElementById('csv-result-count').textContent = data.totalProcessed + ' transactions';
+
+    // Fill results table
+    const tbody = document.getElementById('csv-result-body');
+    if (data.transactions && data.transactions.length > 0) {
+      tbody.innerHTML = data.transactions.map((t, i) => `
+        <tr style="animation-delay:${i * 0.03}s">
+          <td style="color:var(--muted)">${t.date || '—'}</td>
+          <td style="color:var(--white);font-weight:600;max-width:180px;white-space:normal">${t.narration || '—'}</td>
+          <td style="color:var(--white)">${fmtAmt(t.amount)}</td>
+          <td style="color:${t.type==='DEBIT'?'var(--red)':'var(--green)'}">${t.type||'—'}</td>
+          <td style="color:var(--blue);font-size:10px">${t.device||'—'}</td>
+          <td class="${t.anomaly ? 'anom-yes' : 'anom-no'}">${t.anomaly ? '⚠ YES' : '✓ NO'}</td>
+          <td>
+            <span class="risk-${t.riskLevel}">${t.riskLevel}</span>
+            ${t.txStatus==='PENDING_OTP'?`<br/><span class="pending-badge" onclick="openOtpModal(${t.id},${t.userId},${t.amount})" title="Click to verify OTP">🔒 OTP PENDING</span>`:''}
+            ${t.txStatus==='BLOCKED'?'<br/><span class="blocked-badge">🚫 BLOCKED</span>':''}
+          </td>
+          <td class="reasons-cell">${t.anomalyReasons || '—'}</td>
+        </tr>`).join('');
+    } else {
+      tbody.innerHTML = '<tr class="loading-row"><td colspan="7">No transactions processed</td></tr>';
+    }
+
+    const toastType = data.highRisk > 0 ? 'error' : data.mediumRisk > 0 ? 'warn' : '';
+    showToast(
+      `✅ CSV Analysis Complete`,
+      `${data.totalProcessed} transactions | ${data.highRisk} HIGH | ${data.mediumRisk} MEDIUM`,
+      toastType
+    );
+
+    // Refresh notifications if anomalies found
+    if (data.anomaliesDetected > 0) {
+      setTimeout(() => loadNotificationBadge(), 1000);
+    }
+
+  } catch (e) {
+    showToast('Upload Failed', e.message || 'Could not process CSV', 'error');
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = '📂 &nbsp;UPLOAD &amp; ANALYZE ALL TRANSACTIONS';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  SMS PARSER
+// ══════════════════════════════════════════════════════════
+
+const SMS_PRESETS = {
+  1: "INR 4,500 debited from A/c XX1234 on 01-Apr-2026 by UPI. UPI Ref 408923001. If not you, call 18001234",
+  2: "Rs.25,000 debited from your HDFC Bank A/c XX5678 on 02-Apr-2026 for UPI/UNKNOWN_MERCHANT. Ref No 408923002",
+  3: "INR 95,000 debited from A/c XX1234 on 03-Apr-2026 UPI transfer to FOREIGN_RECEIVER. Ref 408923003. If not done by you call bank immediately",
+  4: "ALERT: Rs.78,000 debited from SBI A/c XX9012 at 01:30 AM on 04-Apr-2026 via UPI. Ref 408923004. Block card? Call 1800112211"
+};
+
+function loadSmsPreset(n) {
+  document.getElementById('sms-text').value = SMS_PRESETS[n];
+}
+
+async function analyzeSms() {
+  if (!currentUser) return;
+  const smsText = document.getElementById('sms-text').value.trim();
+
+  if (!smsText) { showToast('Empty SMS', 'Please paste an SMS or click a preset.', 'error'); return; }
+
+  const btn    = document.getElementById('btn-sms');
+  const result = document.getElementById('sms-result');
+  btn.disabled  = true;
+  btn.innerHTML = '<span class="spinner"></span> PARSING SMS...';
+  result.style.display = 'none';
+
+  try {
+    const res = await fetch(`${API}/api/upload/sms`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: currentUser.userId, smsText })
+    });
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    const lvl = data.riskLevel;
+    const colors = { HIGH: 'var(--red)', MEDIUM: 'var(--amber)', LOW: 'var(--green)' };
+    const bgs    = {
+      HIGH:   'rgba(255,61,90,.1)',
+      MEDIUM: 'rgba(245,166,35,.1)',
+      LOW:    'rgba(0,245,160,.1)'
+    };
+    const borders = {
+      HIGH:   'rgba(255,61,90,.3)',
+      MEDIUM: 'rgba(245,166,35,.3)',
+      LOW:    'rgba(0,245,160,.2)'
+    };
+
+    result.style.display    = 'block';
+    result.style.background = bgs[lvl]    || bgs.LOW;
+    result.style.border     = `1px solid ${borders[lvl] || borders.LOW}`;
+    result.style.color      = colors[lvl] || colors.LOW;
+
+    result.innerHTML = `
+      ▲ SMS PARSE &amp; ANALYSIS COMPLETE<br/><br/>
+      EXTRACTED AMOUNT : <strong>${fmtAmt(data.amount)}</strong><br/>
+      RISK LEVEL &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>${lvl}</strong><br/>
+      ANOMALY &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>${data.anomaly ? '⚠ DETECTED' : '✓ NONE'}</strong><br/>
+      TRANSACTION ID &nbsp;: <strong>#${data.transactionId}</strong><br/>
+      ${data.reasons ? 'REASONS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <strong>' + data.reasons + '</strong>' : ''}
+    `;
+
+    const toastType = lvl === 'HIGH' ? 'error' : lvl === 'MEDIUM' ? 'warn' : '';
+    showToast(
+      lvl === 'HIGH' ? '⚠ HIGH RISK SMS DETECTED' : lvl === 'MEDIUM' ? '⚡ MEDIUM RISK' : '✓ SMS Safe',
+      `${fmtAmt(data.amount)} | ${lvl}`,
+      toastType
+    );
+
+    if (data.anomaly) setTimeout(() => loadNotificationBadge(), 1000);
+
+  } catch (e) {
+    showToast('Parse Failed', e.message || 'Could not parse SMS', 'error');
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = '📱 &nbsp;PARSE SMS &amp; ANALYZE TRANSACTION';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  ADMIN FUNCTIONS
+// ══════════════════════════════════════════════════════════
+
+async function loadAdminUsers() {
+  if (!currentUser || !currentUser.isAdmin) return;
+  const body = document.getElementById('admin-users-body');
+  body.innerHTML = '<tr class="loading-row"><td colspan="8"><span class="spinner"></span> Loading all users...</td></tr>';
+  try {
+    const [usersRes, txRes] = await Promise.all([
+      fetch(`${API}/api/users`),
+      fetch(`${API}/api/transactions`)
+    ]);
+    const users = await usersRes.json();
+    const txs   = await txRes.json();
+
+    // Update stat card
+    document.getElementById('sys-alert-count').textContent = users.length;
+
+    body.innerHTML = users.map((u,i) => {
+      const userTx   = txs.filter(t => t.userId === u.id);
+      const highRisk = userTx.filter(t => t.riskLevel === 'HIGH').length;
+      const isAdmin  = u.role === 'ADMIN';
+      return `<tr style="animation-delay:${i*.05}s">
+        <td>#${u.id}</td>
+        <td style="color:var(--white);font-weight:600">${u.name}</td>
+        <td style="color:var(--blue)">${u.email}</td>
+        <td>${u.phone||'—'}</td>
+        <td><span style="font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:4px;background:${isAdmin?'rgba(245,166,35,.15)':'rgba(0,245,160,.1)'};color:${isAdmin?'var(--amber)':'var(--green)'};border:1px solid ${isAdmin?'rgba(245,166,35,.3)':'rgba(0,245,160,.2)'}">${u.role||'USER'}</span></td>
+        <td style="color:var(--white)">${userTx.length}</td>
+        <td style="color:${highRisk>0?'var(--red)':'var(--green)'}">${highRisk}</td>
+        <td style="color:var(--muted)">${u.createdAt?new Date(u.createdAt).toLocaleDateString('en-IN'):'—'}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    body.innerHTML = '<tr class="loading-row"><td colspan="8" style="color:var(--red)">⚠ Backend unreachable</td></tr>';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  OTP SYSTEM
+// ══════════════════════════════════════════════════════════
+
+let otpTxId    = null;
+let otpUserId  = null;
+let otpAmount  = 0;
+let otpTimer   = null;
+let otpSeconds = 300; // 5 minutes
+
+function openOtpModal(txId, userId, amount) {
+  otpTxId   = txId;
+  otpUserId = userId;
+  otpAmount = amount;
+
+  document.getElementById('otp-tx-id').textContent  = '#' + txId;
+  document.getElementById('otp-amount').textContent = fmtAmt(amount);
+  document.getElementById('otp-overlay').style.display = 'flex';
+  document.getElementById('otp-result').className = 'otp-result';
+
+  // Clear inputs
+  for (let i = 0; i < 6; i++) {
+    document.getElementById('d' + i).value = '';
+    document.getElementById('d' + i).style.borderColor = '';
+  }
+  document.getElementById('d0').focus();
+
+  // Start countdown timer
+  otpSeconds = 300;
+  clearInterval(otpTimer);
+  otpTimer = setInterval(() => {
+    otpSeconds--;
+    const m = Math.floor(otpSeconds / 60).toString().padStart(2, '0');
+    const s = (otpSeconds % 60).toString().padStart(2, '0');
+    const timerEl = document.getElementById('otp-timer');
+    timerEl.textContent = m + ':' + s;
+    timerEl.className   = 'otp-timer' + (otpSeconds <= 60 ? ' urgent' : '');
+
+    if (otpSeconds <= 0) {
+      clearInterval(otpTimer);
+      document.getElementById('otp-result').className = 'otp-result show err';
+      document.getElementById('otp-result').textContent = '⏰ OTP expired. Transaction has been blocked.';
+      document.getElementById('btn-otp-verify').disabled = true;
+    }
+  }, 1000);
+}
+
+function closeOtpModal() {
+  clearInterval(otpTimer);
+  document.getElementById('otp-overlay').style.display = 'none';
+  loadMyTransactions(true);
+}
+
+// OTP digit input — auto-advance focus
+function otpInput(i) {
+  const val = document.getElementById('d' + i).value;
+  if (val && i < 5) document.getElementById('d' + (i + 1)).focus();
+}
+
+// OTP backspace — move back
+function otpKey(e, i) {
+  if (e.key === 'Backspace' && !document.getElementById('d' + i).value && i > 0) {
+    document.getElementById('d' + (i - 1)).focus();
+  }
+  if (e.key === 'Enter') submitOtp();
+}
+
+// Collect all 6 digits
+function getOtpValue() {
+  let otp = '';
+  for (let i = 0; i < 6; i++) otp += document.getElementById('d' + i).value;
+  return otp;
+}
+
+async function submitOtp() {
+  const otp = getOtpValue();
+  if (otp.length !== 6) {
+    showOtpResult('Please enter all 6 digits.', false);
+    return;
+  }
+
+  const btn = document.getElementById('btn-otp-verify');
+  btn.disabled  = true;
+  btn.innerHTML = '<span class="spinner"></span> VERIFYING...';
+
+  try {
+    const res  = await fetch(`${API}/api/otp/verify`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transactionId: otpTxId, otp })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      clearInterval(otpTimer);
+      showOtpResult('✅ ' + data.message, true);
+      showToast('✅ Transaction Approved', `#${otpTxId} has been approved.`, '');
+      setTimeout(() => { closeOtpModal(); }, 2500);
+    } else {
+      showOtpResult('❌ ' + data.message, false);
+      // Clear inputs for retry
+      for (let i = 0; i < 6; i++) document.getElementById('d' + i).value = '';
+      document.getElementById('d0').focus();
+      if (data.isBlocked) {
+        clearInterval(otpTimer);
+        btn.disabled = true;
+        showToast('⚠ Transaction Blocked', 'OTP verification failed.', 'error');
+        setTimeout(() => closeOtpModal(), 3000);
+      }
+    }
+  } catch (e) {
+    showOtpResult('⚠ Cannot reach backend.', false);
+  } finally {
+    if (!document.getElementById('btn-otp-verify').disabled) {
+      btn.disabled  = false;
+      btn.innerHTML = '✓ &nbsp;VERIFY & APPROVE';
+    }
+  }
+}
+
+async function resendOtp() {
+  try {
+    await fetch(`${API}/api/otp/resend`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transactionId: otpTxId, userId: currentUser.userId, amount: otpAmount })
+    });
+    showOtpResult('📧 New OTP sent to your email!', true);
+    otpSeconds = 300;
+    document.getElementById('btn-otp-verify').disabled = false;
+    document.getElementById('btn-otp-verify').innerHTML = '✓ &nbsp;VERIFY & APPROVE';
+  } catch (e) {
+    showOtpResult('⚠ Could not resend OTP.', false);
+  }
+}
+
+function showOtpResult(msg, ok) {
+  const el = document.getElementById('otp-result');
+  el.textContent = msg;
+  el.className   = 'otp-result show ' + (ok ? 'ok' : 'err');
+}
+
+</script>
+
+<!-- OTP Verification Modal -->
+<div class="otp-overlay" id="otp-overlay" style="display:none">
+  <div class="otp-modal">
+    <div style="font-size:36px;text-align:center;margin-bottom:12px">🔐</div>
+    <h2>⚠ HIGH RISK TRANSACTION</h2>
+    <div class="otp-sub">
+      Transaction <span id="otp-tx-id">#--</span> has been <span style="color:var(--red)">BLOCKED</span> due to HIGH risk.<br/>
+      Amount: <span id="otp-amount">₹--</span><br/><br/>
+      A 6-digit OTP has been sent to your registered email.<br/>
+      Enter it below to <span>APPROVE</span> this transaction.
+    </div>
+    <div class="otp-timer" id="otp-timer">05:00</div>
+    <div class="otp-inputs">
+      <input type="text" maxlength="1" class="otp-digit" id="d0" oninput="otpInput(0)" onkeydown="otpKey(event,0)"/>
+      <input type="text" maxlength="1" class="otp-digit" id="d1" oninput="otpInput(1)" onkeydown="otpKey(event,1)"/>
+      <input type="text" maxlength="1" class="otp-digit" id="d2" oninput="otpInput(2)" onkeydown="otpKey(event,2)"/>
+      <input type="text" maxlength="1" class="otp-digit" id="d3" oninput="otpInput(3)" onkeydown="otpKey(event,3)"/>
+      <input type="text" maxlength="1" class="otp-digit" id="d4" oninput="otpInput(4)" onkeydown="otpKey(event,4)"/>
+      <input type="text" maxlength="1" class="otp-digit" id="d5" oninput="otpInput(5)" onkeydown="otpKey(event,5)"/>
+    </div>
+    <div class="otp-actions">
+      <button class="btn-otp-verify" id="btn-otp-verify" onclick="submitOtp()">
+        ✓ &nbsp;VERIFY & APPROVE
+      </button>
+      <button class="btn-otp-resend" onclick="resendOtp()">↻ Resend</button>
+    </div>
+    <div class="otp-result" id="otp-result"></div>
+    <div style="text-align:center;margin-top:16px">
+      <button onclick="closeOtpModal()" style="background:transparent;border:none;color:var(--muted);font-family:var(--mono);font-size:10px;cursor:pointer;letter-spacing:1px">
+        DISMISS — transaction remains blocked
+      </button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
